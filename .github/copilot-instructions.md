@@ -453,5 +453,5 @@ CI fails on clippy warnings (`-D warnings` flag). Fix them before pushing.
 
 ---
 
-**Version**: Alejandria v1.9.5
+**Version**: Alejandria v1.9.6
 **Last updated**: 2026-04-13

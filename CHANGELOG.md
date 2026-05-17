@@ -24,7 +24,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Context-sensitive memory decay based on importance levels
 
 ### Changed
-- Migrated from internal GitLab to public GitHub
+- Open sourced and published to GitHub
 - Binaries now distributed via GitHub Releases (not tracked in repo)
 - `alejandria-cli` uses `alejandria-storage` embeddings feature by default
 
