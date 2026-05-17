@@ -13,16 +13,21 @@ use std::sync::Arc;
 
 // === Helper Functions ===
 
-/// Get the current user hash for BOLA protection
+/// Get the current user hash for BOLA (Broken Object Level Authorization) protection.
 ///
-/// Temporary implementation: Uses a static hash until AuthContext integration (P0-2)
-/// This will be replaced in P0-2 with actual API key → user mapping
+/// This MCP server operates over stdio, which is inherently single-user per process.
+/// The user running the process is the authenticated user — no HTTP layer needed.
 ///
-/// TODO(P0-2): Replace with actual AuthContext from HTTP layer
+/// The hash is derived from the `ALEJANDRIA_USER_HASH` environment variable if set,
+/// allowing multi-user scenarios (e.g., shared servers or testing). Falls back to a
+/// deterministic hash of "default-user" for standard single-user deployments.
 fn get_current_user_hash() -> String {
     use sha2::{Digest, Sha256};
+
+    let user_id = std::env::var("ALEJANDRIA_USER_HASH").unwrap_or_else(|_| "default-user".to_string());
+
     let mut hasher = Sha256::new();
-    hasher.update("default-user");
+    hasher.update(user_id.as_bytes());
     let hash = hasher.finalize();
     format!("{:x}", hash)[..16].to_string()
 }
@@ -316,7 +321,6 @@ pub fn mem_store<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResul
     memory.related_ids = args.related_ids.unwrap_or_default();
 
     // Set owner_key_hash for BOLA protection
-    // TODO(P0-2): Replace with actual AuthContext from HTTP layer
     let owner_key_hash = if args.shared.unwrap_or(false) {
         "SHARED".to_string()
     } else {
@@ -353,7 +357,6 @@ pub fn mem_recall<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResu
     }
 
     // Get current user hash for BOLA protection
-    // TODO(P0-2): Replace with actual AuthContext from HTTP layer
     let owner_hash = get_current_user_hash();
 
     // Use authorized search (filters by owner automatically)
@@ -441,7 +444,6 @@ pub fn mem_update<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResu
     }
 
     // Get current user hash for BOLA protection
-    // TODO(P0-2): Replace with actual AuthContext from HTTP layer
     let owner_hash = get_current_user_hash();
 
     // Use authorized get to check ownership
@@ -532,7 +534,6 @@ pub fn mem_forget<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResu
         .map_err(|e| JsonRpcError::invalid_params(format!("Invalid arguments: {}", e)))?;
 
     // Get current user hash for BOLA protection
-    // TODO(P0-2): Replace with actual AuthContext from HTTP layer
     let owner_hash = get_current_user_hash();
 
     // Use authorized delete (checks ownership)
