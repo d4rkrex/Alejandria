@@ -29,7 +29,7 @@ fn get_current_user_hash() -> String {
     let mut hasher = Sha256::new();
     hasher.update(user_id.as_bytes());
     let hash = hasher.finalize();
-    format!("{:x}", hash)[..16].to_string()
+    hex::encode(hash)[..16].to_string()
 }
 
 // === Tool Argument Types ===
@@ -691,8 +691,10 @@ pub fn mem_health<S: MemoryStore>(_args: Value, store: Arc<S>) -> Result<ToolRes
             }
 
             let count: usize = conn
-                .query_row("SELECT COUNT(*) FROM vec_memories", [], |row| row.get(0))
-                .unwrap_or(0);
+                .query_row("SELECT COUNT(*) FROM vec_memories", [], |row| {
+                    row.get::<_, i64>(0)
+                })
+                .unwrap_or(0) as usize;
             Ok(Some(count))
         })
         .unwrap_or(None);

@@ -1147,7 +1147,7 @@ fn ui(f: &mut Frame, app: &AppState) {
             Constraint::Min(0),    // Content
             Constraint::Length(3), // Status bar (2 lines + border)
         ])
-        .split(f.size());
+        .split(f.area());
 
     // Render tabs
     let version = env!("CARGO_PKG_VERSION");
@@ -2255,7 +2255,7 @@ fn render_status_bar(f: &mut Frame, app: &AppState, area: Rect) {
 }
 
 fn render_help_overlay(f: &mut Frame) {
-    let area = f.size();
+    let area = f.area();
     let help_width = 60;
     let help_height = 20;
     let help_x = (area.width.saturating_sub(help_width)) / 2;
@@ -2426,7 +2426,7 @@ fn set_secure_permissions(path: &Path) -> Result<()> {
 fn calculate_sha256(path: &Path) -> Result<String> {
     let bytes = fs::read(path)?;
     let hash = Sha256::digest(&bytes);
-    Ok(format!("{:x}", hash))
+    Ok(hex::encode(hash))
 }
 
 /// Write metadata file with checksum

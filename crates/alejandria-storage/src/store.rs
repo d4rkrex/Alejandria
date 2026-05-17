@@ -270,7 +270,7 @@ impl SqliteStore {
         use sha2::{Digest, Sha256};
         let mut hasher = Sha256::new();
         hasher.update(content.as_bytes());
-        format!("{:x}", hasher.finalize())
+        hex::encode(hasher.finalize())
     }
 
     /// Calculate Jaccard similarity between two keyword sets.
@@ -381,7 +381,7 @@ impl SqliteStore {
                 .into_icm_result()?;
 
             let results = stmt
-                .query_map(rusqlite::params![query, limit], |row| {
+                .query_map(rusqlite::params![query, limit as i64], |row| {
                     let memory = alejandria_core::memory::Memory {
                         id: row.get(0)?,
                         // Timestamps are stored as milliseconds since Unix epoch
@@ -484,7 +484,7 @@ impl SqliteStore {
                 .into_icm_result()?;
 
             let results = stmt
-                .query_map(rusqlite::params![embedding_json, limit], |row| {
+                .query_map(rusqlite::params![embedding_json, limit as i64], |row| {
                     let memory = alejandria_core::memory::Memory {
                         id: row.get(0)?,
                         // Timestamps are stored as milliseconds since Unix epoch
@@ -947,7 +947,7 @@ impl SqliteStore {
 
             let results = stmt
                 .query_map(
-                    rusqlite::params![query, requester_hash, limit],
+                    rusqlite::params![query, requester_hash, limit as i64],
                     |row| {
                         let memory = alejandria_core::memory::Memory {
                             id: row.get(0)?,
@@ -2551,9 +2551,9 @@ impl MemoryStore for SqliteStore {
                     "SELECT COUNT(*) FROM memories
                      WHERE deleted_at IS NULL AND decay_profile IS NOT NULL",
                     [],
-                    |row| row.get(0),
+                    |row| row.get::<_, i64>(0),
                 )
-                .into_icm_result()?;
+                .into_icm_result()? as usize;
 
             // Count memories using default decay (NULL profile)
             let total_default: usize = conn
@@ -2561,9 +2561,9 @@ impl MemoryStore for SqliteStore {
                     "SELECT COUNT(*) FROM memories
                      WHERE deleted_at IS NULL AND decay_profile IS NULL",
                     [],
-                    |row| row.get(0),
+                    |row| row.get::<_, i64>(0),
                 )
-                .into_icm_result()?;
+                .into_icm_result()? as usize;
 
             // Get breakdown by profile name
             let mut stmt = conn
@@ -2582,7 +2582,7 @@ impl MemoryStore for SqliteStore {
                 .query_map([], |row| {
                     Ok((
                         row.get::<_, String>(0)?,
-                        row.get::<_, usize>(1)?,
+                        row.get::<_, i64>(1)? as usize,
                         row.get::<_, f32>(2)?,
                     ))
                 })
@@ -2600,9 +2600,9 @@ impl MemoryStore for SqliteStore {
                     "SELECT COUNT(*) FROM memories
                      WHERE deleted_at IS NULL AND weight < 0.1",
                     [],
-                    |row| row.get(0),
+                    |row| row.get::<_, i64>(0),
                 )
-                .into_icm_result()?;
+                .into_icm_result()? as usize;
 
             // Get overall average weight
             let overall_avg_weight: f32 = conn

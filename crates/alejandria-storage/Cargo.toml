@@ -13,7 +13,7 @@ alejandria-core = { path = "../alejandria-core" }
 
 # SQLite with modern features
 # SQLCipher encryption can be enabled with encryption feature
-rusqlite = { version = "0.34", features = ["bundled", "modern_sqlite"] }
+rusqlite = { version = "0.39", features = ["bundled", "modern_sqlite"] }
 
 # Vector search extension for embeddings
 sqlite-vec = "0.1"
@@ -32,13 +32,13 @@ serde_json = "1.0"
 thiserror = "1.0"
 
 # SHA-256 hashing for deduplication
-sha2 = "0.10"
+sha2 = "0.11"
 
 # Hex encoding for encryption keys
 hex = "0.4"
 
 # PBKDF2 for key derivation (encryption feature)
-pbkdf2 = { version = "0.12", default-features = false, features = ["simple"] }
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 
 # CSV export support
 csv = "1.3"
@@ -46,7 +46,7 @@ rand = "0.10.1"
 
 [dev-dependencies]
 tempfile = "3.8"
-criterion = "0.5"
+criterion = "0.8"
 
 [[bench]]
 name = "performance"

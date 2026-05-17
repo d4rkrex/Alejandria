@@ -7,7 +7,8 @@
 
 use alejandria_core::{Importance, Memory, MemoryStore};
 use alejandria_storage::SqliteStore;
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use std::hint::black_box;
 use tempfile::TempDir;
 
 /// Helper to create a store with N memories
