@@ -15,6 +15,7 @@
 //! - Usage tracking for audit trail
 
 use super::{AppState, HttpError};
+use alejandria_storage::api_keys;
 use axum::{
     body::Body,
     extract::State,
@@ -22,20 +23,19 @@ use axum::{
     middleware::Next,
     response::Response,
 };
-use alejandria_storage::api_keys;
-use subtle::ConstantTimeEq;
 use std::sync::Arc;
 use std::time::Duration;
+use subtle::ConstantTimeEq;
 
 /// Authentication context added to request extensions after successful authentication
 #[derive(Debug, Clone)]
 pub struct AuthContext {
     /// Username from validated API key (for BOLA authorization)
     pub user_id: String,
-    
+
     /// SHA-256 hash of the API key (for logging, not the raw key)
     pub api_key_hash: String,
-    
+
     /// Client IP address
     pub client_ip: std::net::IpAddr,
 }
@@ -49,7 +49,7 @@ pub async fn authenticate<S>(
     State(state): State<AppState<S>>,
     mut req: Request<Body>,
     next: Next,
-) -> Result<Response, HttpError> 
+) -> Result<Response, HttpError>
 where
     S: alejandria_core::MemoryStore + alejandria_core::MemoirStore + Send + Sync + 'static,
 {
@@ -62,10 +62,10 @@ where
             status: StatusCode::UNAUTHORIZED,
             message: "Missing X-API-Key header".to_string(),
         })?;
-    
+
     // Extract client IP
     let client_ip = extract_client_ip(&req);
-    
+
     // Try database validation first (multi-key mode)
     let auth_context = match validate_api_key_from_db(&state.store, api_key).await {
         Ok(validated_key) => {
@@ -79,13 +79,13 @@ where
         Err(db_error) => {
             // Database validation failed - try legacy mode
             // This provides backward compatibility during transition period
-            
+
             if validate_api_key_constant_time(api_key, &state.api_key) {
                 // Legacy validation successful
                 tracing::warn!(
                     "API key validated via legacy env var mode - consider migrating to database-backed keys"
                 );
-                
+
                 AuthContext {
                     user_id: "legacy-env-user".to_string(),
                     api_key_hash: api_keys::hash_api_key(api_key),
@@ -97,11 +97,11 @@ where
                     error = %db_error,
                     "API key validation failed in both database and legacy modes"
                 );
-                
+
                 // Add random jitter (0-10ms) to prevent timing attacks
                 let jitter = rand::random::<u64>() % 10;
                 tokio::time::sleep(Duration::from_millis(jitter)).await;
-                
+
                 return Err(HttpError {
                     status: StatusCode::FORBIDDEN,
                     message: "Invalid API key".to_string(),
@@ -109,10 +109,10 @@ where
             }
         }
     };
-    
+
     // Add context to request extensions
     req.extensions_mut().insert(auth_context);
-    
+
     // Continue to next middleware/handler
     Ok(next.run(req).await)
 }
@@ -134,27 +134,25 @@ where
 async fn validate_api_key_from_db<S>(
     store: &Arc<S>,
     api_key: &str,
-) -> alejandria_core::error::IcmResult<alejandria_storage::api_keys::ApiKey> 
+) -> alejandria_core::error::IcmResult<alejandria_storage::api_keys::ApiKey>
 where
     S: alejandria_core::MemoryStore + Send + Sync + 'static,
 {
     // Attempt to downcast to SqliteStore to access with_conn
     // This is safe because AppState guarantees SqliteStore in production
-    
+
     use std::any::Any;
-    
+
     // Check if store is SqliteStore
     let any_store = store as &dyn Any;
-    
+
     if let Some(sqlite_store) = any_store.downcast_ref::<alejandria_storage::SqliteStore>() {
         // Use with_conn to validate against database
-        sqlite_store.with_conn(|conn| {
-            alejandria_storage::api_keys::validate_api_key(conn, api_key)
-        })
+        sqlite_store.with_conn(|conn| alejandria_storage::api_keys::validate_api_key(conn, api_key))
     } else {
         // Fallback error if not SqliteStore (shouldn't happen in production)
         Err(alejandria_core::error::IcmError::NotFoundSimple(
-            "Database validation requires SqliteStore".to_string()
+            "Database validation requires SqliteStore".to_string(),
         ))
     }
 }
@@ -167,14 +165,14 @@ where
 fn validate_api_key_constant_time(provided: &str, expected: &str) -> bool {
     let provided_bytes = provided.as_bytes();
     let expected_bytes = expected.as_bytes();
-    
+
     // Check length first, but still perform constant-time comparison
     if provided_bytes.len() != expected_bytes.len() {
         // Perform dummy comparison to prevent length leakage
         let _ = [0u8; 32].ct_eq(&[0u8; 32]);
         return false;
     }
-    
+
     // Constant-time comparison using subtle crate
     provided_bytes.ct_eq(expected_bytes).into()
 }
@@ -219,13 +217,13 @@ mod tests {
     fn test_hash_api_key() {
         let key = "test-api-key";
         let hash = api_keys::hash_api_key(key);
-        
+
         // SHA-256 produces 64 hex characters
         assert_eq!(hash.len(), 64);
-        
+
         // Hashing same key should produce same hash
         assert_eq!(hash, api_keys::hash_api_key(key));
-        
+
         // Different keys should produce different hashes
         assert_ne!(hash, api_keys::hash_api_key("different-key"));
     }

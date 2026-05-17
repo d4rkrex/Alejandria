@@ -30,16 +30,11 @@ pub enum SseEvent {
 
     /// Heartbeat ping (keep-alive)
     #[serde(rename = "heartbeat")]
-    Heartbeat {
-        timestamp: String,
-    },
+    Heartbeat { timestamp: String },
 
     /// Server shutdown
     #[serde(rename = "shutdown")]
-    Shutdown {
-        reason: String,
-        timestamp: String,
-    },
+    Shutdown { reason: String, timestamp: String },
 }
 
 /// Connection metadata
@@ -109,11 +104,16 @@ impl SseManager {
     }
 
     /// Send event to a specific connection
-    pub async fn send_to_connection(&self, connection_id: Uuid, event: SseEvent) -> Result<(), String> {
+    pub async fn send_to_connection(
+        &self,
+        connection_id: Uuid,
+        event: SseEvent,
+    ) -> Result<(), String> {
         let connections = self.connections.read().await;
 
         if let Some(conn) = connections.get(&connection_id) {
-            conn.sender.send(event)
+            conn.sender
+                .send(event)
                 .map(|_| ())
                 .map_err(|e| format!("Failed to send event: {}", e))
         } else {
@@ -155,7 +155,9 @@ impl SseManager {
 
     /// Get number of connections for a specific session
     pub async fn session_connection_count(&self, session_id: &str) -> usize {
-        self.connections.read().await
+        self.connections
+            .read()
+            .await
             .values()
             .filter(|conn| conn.session_id == session_id)
             .count()
@@ -170,10 +172,9 @@ mod tests {
     async fn test_register_unregister() {
         let manager = SseManager::new(10);
 
-        let (conn_id, _rx) = manager.register_connection(
-            "key_hash".to_string(),
-            "session_1".to_string(),
-        ).await;
+        let (conn_id, _rx) = manager
+            .register_connection("key_hash".to_string(), "session_1".to_string())
+            .await;
 
         assert_eq!(manager.connection_count().await, 1);
 
@@ -186,15 +187,13 @@ mod tests {
     async fn test_session_isolation() {
         let manager = SseManager::new(10);
 
-        let (_conn1, mut rx1) = manager.register_connection(
-            "key_hash_1".to_string(),
-            "session_1".to_string(),
-        ).await;
+        let (_conn1, mut rx1) = manager
+            .register_connection("key_hash_1".to_string(), "session_1".to_string())
+            .await;
 
-        let (_conn2, mut rx2) = manager.register_connection(
-            "key_hash_2".to_string(),
-            "session_2".to_string(),
-        ).await;
+        let (_conn2, mut rx2) = manager
+            .register_connection("key_hash_2".to_string(), "session_2".to_string())
+            .await;
 
         // Broadcast to session_1 only
         let event = SseEvent::Heartbeat {

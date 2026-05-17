@@ -135,7 +135,7 @@ pub fn export_json<W: Write>(
     for (i, memory) in memories.iter().enumerate() {
         // Add comma before each item except the very first one in the export
         if !is_first_batch || i > 0 {
-            write!(writer, ",\n")?;
+            writeln!(writer, ",")?;
         }
 
         let json = if options.selected_fields.is_empty() {
@@ -182,7 +182,7 @@ pub fn export_csv<W: Write>(
     // Write headers only on first batch
     if is_first_batch {
         csv_writer
-            .write_record(&[
+            .write_record([
                 "id",
                 "topic",
                 "summary",
@@ -199,20 +199,17 @@ pub fn export_csv<W: Write>(
                 "revision_count",
             ])
             .map_err(|e| {
-                IcmError::Serialization(serde_json::Error::io(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    e.to_string(),
-                )))
+                IcmError::Serialization(serde_json::Error::io(std::io::Error::other(e.to_string())))
             })?;
     }
 
     // Write memory records
     for memory in memories {
         csv_writer
-            .write_record(&[
-                &memory.id,
-                &memory.topic,
-                &memory.summary,
+            .write_record([
+                memory.id.as_str(),
+                memory.topic.as_str(),
+                memory.summary.as_str(),
                 &memory.importance.to_string(),
                 &format!("{:?}", memory.source),
                 &memory.keywords.join("; "),
@@ -226,10 +223,7 @@ pub fn export_csv<W: Write>(
                 &memory.revision_count.to_string(),
             ])
             .map_err(|e| {
-                IcmError::Serialization(serde_json::Error::io(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    e.to_string(),
-                )))
+                IcmError::Serialization(serde_json::Error::io(std::io::Error::other(e.to_string())))
             })?;
     }
 

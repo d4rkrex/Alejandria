@@ -59,8 +59,6 @@ impl Transport for StdioTransport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::JsonRpcRequest;
-    use serde_json::json;
 
     // Note: Testing stdio transport requires mocking stdin/stdout
     // which is complex. Integration tests will cover this.

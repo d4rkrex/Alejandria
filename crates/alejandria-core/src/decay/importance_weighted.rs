@@ -258,6 +258,7 @@ mod tests {
             deleted_at: None,
             decay_profile: Some("importance-weighted".to_string()),
             decay_params: None,
+            owner_key_hash: String::new(),
         }
     }
 

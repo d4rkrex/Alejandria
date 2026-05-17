@@ -60,41 +60,43 @@ where
     // In production, this should come from request extensions
     let api_key_hash = sha2::Sha256::digest(state.api_key.as_bytes());
     let auth_ctx = hex::encode(api_key_hash);
-    
+
     // Register connection with SSE manager
     let session_id = uuid::Uuid::new_v4().to_string(); // In production, use actual session ID
     let (connection_id, receiver) = state
         .sse_manager
         .register_connection(auth_ctx.clone(), session_id.clone())
         .await;
-    
+
     tracing::info!(
         "SSE connection established: connection_id={}, session={}",
         connection_id,
         session_id
     );
-    
+
     // Send initial connection event
     let initial_event = super::sse::SseEvent::Connection {
         session_id: session_id.clone(),
         timestamp: chrono::Utc::now().to_rfc3339(),
     };
-    
-    let _ = state.sse_manager.send_to_connection(connection_id, initial_event).await;
-    
+
+    let _ = state
+        .sse_manager
+        .send_to_connection(connection_id, initial_event)
+        .await;
+
     // Convert broadcast receiver to stream
-    let event_stream = BroadcastStream::new(receiver)
-        .filter_map(|result| async move {
-            match result {
-                Ok(event) => {
-                    // Serialize event to JSON
-                    let json = serde_json::to_string(&event).ok()?;
-                    Some(Ok(Event::default().data(json)))
-                }
-                Err(_) => None, // Lagged or closed channel
+    let event_stream = BroadcastStream::new(receiver).filter_map(|result| async move {
+        match result {
+            Ok(event) => {
+                // Serialize event to JSON
+                let json = serde_json::to_string(&event).ok()?;
+                Some(Ok(Event::default().data(json)))
             }
-        });
-    
+            Err(_) => None, // Lagged or closed channel
+        }
+    });
+
     // Create SSE response with 30-second heartbeat
     Ok(Sse::new(event_stream).keep_alive(
         KeepAlive::new()
@@ -114,8 +116,6 @@ pub async fn handle_health() -> impl IntoResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{JsonRpcRequest, JsonRpcResponse};
-    use serde_json::json;
 
     #[test]
     fn test_health_endpoint() {

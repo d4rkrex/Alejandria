@@ -110,10 +110,7 @@ impl Default for ImportResult {
 ///
 /// This is a convenience function that detects the format from the file extension
 /// and delegates to the appropriate import implementation.
-pub fn import_memories(
-    _input_path: &Path,
-    _mode: ImportMode,
-) -> IcmResult<ImportResult> {
+pub fn import_memories(_input_path: &Path, _mode: ImportMode) -> IcmResult<ImportResult> {
     // This will be implemented by the storage layer
     // Core only defines the types and interfaces
     Ok(ImportResult::new())
@@ -134,7 +131,10 @@ mod tests {
     fn test_import_mode_from_str() {
         assert_eq!("skip".parse::<ImportMode>().unwrap(), ImportMode::Skip);
         assert_eq!("update".parse::<ImportMode>().unwrap(), ImportMode::Update);
-        assert_eq!("replace".parse::<ImportMode>().unwrap(), ImportMode::Replace);
+        assert_eq!(
+            "replace".parse::<ImportMode>().unwrap(),
+            ImportMode::Replace
+        );
         assert!("invalid".parse::<ImportMode>().is_err());
     }
 

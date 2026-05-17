@@ -212,7 +212,7 @@ pub fn validate_api_key(conn: &Connection, key: &str) -> IcmResult<ApiKey> {
         .map_err(|e| IcmError::Database(format!("Failed to prepare validation query: {}", e)))?;
 
     let api_key = stmt
-        .query_row(&[&key_hash], |row| {
+        .query_row([&key_hash], |row| {
             let created_ms: i64 = row.get(4)?;
             let expires_ms: Option<i64> = row.get(5)?;
             let revoked_ms: Option<i64> = row.get(6)?;
@@ -380,7 +380,7 @@ pub fn list_api_keys(
         stmt.query_map([], row_mapper)
     } else {
         // Needs timestamp for expiration check
-        stmt.query_map(&[&now], row_mapper)
+        stmt.query_map([&now], row_mapper)
     }
     .map_err(|e| IcmError::Database(format!("Failed to query keys: {}", e)))?
     .collect::<Result<Vec<_>, _>>()

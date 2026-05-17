@@ -347,6 +347,7 @@ mod tests {
             deleted_at: None,
             decay_profile: Some("spaced-repetition".to_string()),
             decay_params: None,
+            owner_key_hash: String::new(),
         }
     }
 
@@ -468,7 +469,7 @@ mod tests {
 
         // Interval should reset to shorter value
         let new_interval = updated_params["interval_days"].as_f64().unwrap();
-        assert!(new_interval < 1.0 || new_interval == 1.0);
+        assert!(new_interval <= 1.0);
     }
 
     #[test]
@@ -508,7 +509,7 @@ mod tests {
     fn test_progressive_interval_growth() {
         let strategy = SpacedRepetitionDecay;
         let mut memory = create_test_memory(1.0, 0);
-        let mut params = strategy.default_params();
+        let params = strategy.default_params();
 
         // First review
         let (_, params1) = strategy.calculate_decay(&memory, &params, 0.01).unwrap();
@@ -531,7 +532,7 @@ mod tests {
 
     #[test]
     fn test_easiness_factor_clamping() {
-        let strategy = SpacedRepetitionDecay;
+        let _strategy = SpacedRepetitionDecay;
 
         // Test lower bound
         let ef_low = SpacedRepetitionDecay::get_easiness_factor(&json!({"easiness_factor": 1.0}));

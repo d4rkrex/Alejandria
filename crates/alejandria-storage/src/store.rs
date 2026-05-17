@@ -1295,8 +1295,7 @@ impl SqliteStore {
                 writeln!(
                     writer,
                     "  \"metadata\": {},",
-                    serde_json::to_string_pretty(&metadata)
-                        .map_err(IcmError::Serialization)?
+                    serde_json::to_string_pretty(&metadata).map_err(IcmError::Serialization)?
                 )?;
                 writeln!(writer, "  \"memories\": [")?;
             }
@@ -1423,12 +1422,9 @@ impl SqliteStore {
         }
 
         // Write format-specific footer
-        match format {
-            crate::export::ExportFormat::Json => {
-                writeln!(writer, "\n  ]")?;
-                writeln!(writer, "}}")?;
-            }
-            _ => {}
+        if format == crate::export::ExportFormat::Json {
+            writeln!(writer, "\n  ]")?;
+            writeln!(writer, "}}")?;
         }
 
         writer.flush()?;
@@ -2180,7 +2176,7 @@ impl MemoryStore for SqliteStore {
                         topic, summary, raw_excerpt, keywords,
                         importance, source, related_ids,
                         topic_key, revision_count, duplicate_count, last_seen_at, deleted_at,
-                        decay_profile, decay_params
+                        decay_profile, decay_params, owner_key_hash
                     FROM memories
                     WHERE topic_key = ?1 AND deleted_at IS NULL",
                     rusqlite::params![topic_key],
@@ -2528,10 +2524,7 @@ impl MemoryStore for SqliteStore {
     ) -> IcmResult<()> {
         self.with_conn(|conn| {
             // Serialize params to JSON string if provided
-            let params_json = params
-                .as_ref()
-                .map(serde_json::to_string)
-                .transpose()?;
+            let params_json = params.as_ref().map(serde_json::to_string).transpose()?;
 
             conn.execute(
                 "UPDATE memories

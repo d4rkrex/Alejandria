@@ -24,9 +24,7 @@ use std::io;
 pub fn run_stdio_server<S: MemoryStore + MemoirStore + Clone + 'static>(
     store: S,
 ) -> io::Result<()> {
-    StdioTransport
-        .run(store)
-        .map_err(|e| io::Error::new(io::ErrorKind::Other, e))
+    StdioTransport.run(store).map_err(io::Error::other)
 }
 
 /// Handle a single JSON-RPC request.

@@ -85,7 +85,7 @@ def main():
 
                 memory_id = result
                 memory_ids.append(memory_id)
-                print(f"  ✓ Stored with ID: {memory_id}\n")
+                print(f"  ✓ Stored memory with ID: {memory_id}\n")
 
             # 2. List all topics
             print_section("2. Listing All Topics")

@@ -124,7 +124,7 @@ fn test_mem_store_importance_levels() {
             "importance": level
         });
         let result = mem_store(args, store.clone())
-            .expect(&format!("mem_store failed for importance={}", level));
+            .unwrap_or_else(|_| panic!("mem_store failed for importance={}", level));
         assert!(result_text(&result).contains("Memory stored"));
     }
 }
@@ -798,10 +798,8 @@ fn test_mem_import_roundtrip() {
 /// }
 /// ```
 fn extract_id_from_store_response(text: &str) -> String {
-    let parsed: Value =
-        serde_json::from_str(text.strip_prefix("Memory stored:\n").unwrap_or(text)).expect(
-            &format!("Failed to parse store response JSON from: {}", text),
-        );
+    let parsed: Value = serde_json::from_str(text.strip_prefix("Memory stored:\n").unwrap_or(text))
+        .unwrap_or_else(|_| panic!("Failed to parse store response JSON from: {}", text));
     parsed["id"]
         .as_str()
         .expect("Missing 'id' in store response")

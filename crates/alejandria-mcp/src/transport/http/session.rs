@@ -20,6 +20,12 @@ impl SessionId {
     }
 }
 
+impl Default for SessionId {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Session metadata
 #[derive(Debug, Clone)]
 pub struct SessionMetadata {

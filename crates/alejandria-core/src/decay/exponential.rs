@@ -169,6 +169,7 @@ mod tests {
             deleted_at: None,
             decay_profile: None,
             decay_params: None,
+            owner_key_hash: String::new(),
         }
     }
 
@@ -304,7 +305,7 @@ mod tests {
             let score = strategy.calculate_temporal_score(&memory, &params).unwrap();
 
             // Score must be in [0.0, 1.0] range
-            assert!(score >= 0.0 && score <= 1.0);
+            assert!((0.0..=1.0).contains(&score));
         }
     }
 

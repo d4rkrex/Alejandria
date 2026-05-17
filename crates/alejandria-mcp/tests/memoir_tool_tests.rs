@@ -13,6 +13,8 @@
 
 use alejandria_mcp::tools::memoir::*;
 use alejandria_storage::SqliteStore;
+
+type MemoirToolFn = fn(Value, Option<Value>, &SqliteStore) -> alejandria_mcp::JsonRpcResponse;
 use serde_json::{json, Value};
 
 /// Helper: create an in-memory store
@@ -465,7 +467,7 @@ fn test_memoir_search_all_across_memoirs() {
     assert_success(&resp);
     let result = resp.result.unwrap();
     let matches = result["matches"].as_array().unwrap();
-    assert!(matches.len() >= 1, "Expected cross-memoir results");
+    assert!(!matches.is_empty(), "Expected cross-memoir results");
 }
 
 #[test]
@@ -846,10 +848,7 @@ fn test_all_memoir_tools_reject_none_params() {
     let store = test_store();
 
     // All tools that require params should fail with None
-    let tools_needing_params: Vec<(
-        &str,
-        fn(Value, Option<Value>, &SqliteStore) -> alejandria_mcp::JsonRpcResponse,
-    )> = vec![
+    let tools_needing_params: Vec<(&str, MemoirToolFn)> = vec![
         ("memoir_create", handle_memoir_create),
         ("memoir_show", handle_memoir_show),
         ("memoir_add_concept", handle_memoir_add_concept),

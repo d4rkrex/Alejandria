@@ -320,6 +320,7 @@ mod tests {
             deleted_at: None,
             decay_profile: Some("context-sensitive".to_string()),
             decay_params: None,
+            owner_key_hash: String::new(),
         }
     }
 
@@ -411,7 +412,7 @@ mod tests {
 
     #[test]
     fn test_partial_topic_matching() {
-        let strategy = ContextSensitiveDecay;
+        let _strategy = ContextSensitiveDecay;
         let multipliers = ContextSensitiveDecay::default_topic_multipliers();
 
         // Should match "bugfix" in "bugfix/authentication"
@@ -427,7 +428,7 @@ mod tests {
 
     #[test]
     fn test_unknown_topic_uses_default() {
-        let strategy = ContextSensitiveDecay;
+        let _strategy = ContextSensitiveDecay;
         let multipliers = ContextSensitiveDecay::default_topic_multipliers();
 
         let memory = create_test_memory("unknown-topic", 1.0, 0);

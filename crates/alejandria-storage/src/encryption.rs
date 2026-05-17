@@ -187,7 +187,6 @@ pub fn decrypt_database(
 #[cfg(feature = "encryption")]
 mod tests {
     use super::*;
-    use tempfile::tempdir;
 
     #[test]
     fn test_encryption_config_from_password() {

@@ -152,7 +152,10 @@ mod tests {
         });
         let result = validate_json_schema(&json);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("missing required field: id"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("missing required field: id"));
     }
 
     #[test]
@@ -162,7 +165,10 @@ mod tests {
             "created_at": "2024-01-01T00:00:00Z"
         });
         let result = validate_json_schema(&json);
-        assert!(result.unwrap_err().to_string().contains("missing required field: topic"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("missing required field: topic"));
     }
 
     #[test]
@@ -174,7 +180,10 @@ mod tests {
         });
         let result = validate_json_schema(&json);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("'id' must be a string"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("'id' must be a string"));
     }
 
     #[test]
@@ -186,6 +195,9 @@ mod tests {
         });
         let result = validate_json_schema(&json);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("'topic' must be a string"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("'topic' must be a string"));
     }
 }

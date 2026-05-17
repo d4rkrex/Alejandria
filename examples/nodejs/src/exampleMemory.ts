@@ -52,7 +52,7 @@ async function main(): Promise<void> {
       console.log(`  Importance: ${memory.importance}`);
 
       const response = await client.memStore(memory);
-      console.log(`  ✓ Stored with ID: ${response.id}\n`);
+      console.log(`  ✓ Stored memory with ID: ${response.id}\n`);
     }
 
     // 2. List topics

@@ -303,7 +303,7 @@ struct FilterState {
 }
 
 /// Memories tab state grouped together
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 struct MemoriesState {
     memories_list: Vec<Memory>,
     memories_list_state: ListState,
@@ -314,22 +314,6 @@ struct MemoriesState {
     show_delete_confirmation: bool,
     pagination_offset: usize,
     selected_memory_index: Option<usize>,
-}
-
-impl Default for MemoriesState {
-    fn default() -> Self {
-        Self {
-            memories_list: Vec::new(),
-            memories_list_state: ListState::default(),
-            topics_list: Vec::new(),
-            selected_topic_index: None,
-            search_query: None,
-            filter_importance: None,
-            show_delete_confirmation: false,
-            pagination_offset: 0,
-            selected_memory_index: None,
-        }
-    }
 }
 
 /// Scroll states grouped together
@@ -782,18 +766,18 @@ fn run_app(
                                 )?;
                             }
                         }
-                        (KeyCode::PageUp, _) if app.current_tab == Tab::Memories => {
-                            if app.memories.pagination_offset >= 50 {
-                                app.memories.pagination_offset -= 50;
-                                if let Some(topic) = app.selected_topic() {
-                                    app.memories.memories_list =
-                                        load_memories_for_topic_with_offset(
-                                            store,
-                                            topic,
-                                            50,
-                                            app.memories.pagination_offset,
-                                        )?;
-                                }
+                        (KeyCode::PageUp, _)
+                            if app.current_tab == Tab::Memories
+                                && app.memories.pagination_offset >= 50 =>
+                        {
+                            app.memories.pagination_offset -= 50;
+                            if let Some(topic) = app.selected_topic() {
+                                app.memories.memories_list = load_memories_for_topic_with_offset(
+                                    store,
+                                    topic,
+                                    50,
+                                    app.memories.pagination_offset,
+                                )?;
                             }
                         }
 
@@ -896,11 +880,10 @@ fn run_app(
                         }
                         (KeyCode::Char('d'), _)
                             if app.current_tab == Tab::Memories
-                                && !app.memories.show_delete_confirmation =>
+                                && !app.memories.show_delete_confirmation
+                                && app.selected_memory().is_some() =>
                         {
-                            if app.selected_memory().is_some() {
-                                app.memories.show_delete_confirmation = true;
-                            }
+                            app.memories.show_delete_confirmation = true;
                         }
 
                         // Backup tab actions
@@ -981,11 +964,9 @@ fn run_app(
                                         export_all_memories(store, &path)?;
                                     }
                                 }
-                                InputMode::ImportPath => {
-                                    if app.current_tab == Tab::Backup {
-                                        let path = PathBuf::from(&app.input_buffer);
-                                        import_memories_secure(store, &path)?;
-                                    }
+                                InputMode::ImportPath if app.current_tab == Tab::Backup => {
+                                    let path = PathBuf::from(&app.input_buffer);
+                                    import_memories_secure(store, &path)?;
                                 }
                                 _ => {}
                             }
@@ -1146,9 +1127,8 @@ fn import_memories_secure(store: &SqliteStore, path: &Path) -> Result<()> {
         }
 
         // Store the memory
-        match store.store(memory) {
-            Ok(_) => created += 1,
-            Err(_) => {} // _skipped += 1; // Placeholder
+        if let Ok(()) = store.store(memory).map(|_| ()) {
+            created += 1;
         }
     }
 
@@ -1548,7 +1528,7 @@ fn render_stats_tab(f: &mut Frame, app: &AppState, area: Rect) {
         let width = 20;
         let filled = (value * width) / max.max(1);
         let blocks = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
-        let full_blocks = filled / 1;
+        let full_blocks = filled;
         let mut result = String::new();
         for _ in 0..full_blocks.min(width) {
             result.push(blocks[7]);
@@ -1599,11 +1579,7 @@ fn render_stats_tab(f: &mut Frame, app: &AppState, area: Rect) {
             ),
             Span::raw(format!(
                 "  ({:>3}%)  ",
-                if total_keys > 0 {
-                    active_keys * 100 / total_keys
-                } else {
-                    0
-                }
+                (active_keys * 100).checked_div(total_keys).unwrap_or(0)
             )),
             Span::styled(
                 create_sparkline(active_keys, max_keys),
@@ -1623,11 +1599,7 @@ fn render_stats_tab(f: &mut Frame, app: &AppState, area: Rect) {
             ),
             Span::raw(format!(
                 "  ({:>3}%)  ",
-                if total_keys > 0 {
-                    revoked_keys * 100 / total_keys
-                } else {
-                    0
-                }
+                (revoked_keys * 100).checked_div(total_keys).unwrap_or(0)
             )),
             Span::styled(
                 create_sparkline(revoked_keys, max_keys),
@@ -1647,11 +1619,7 @@ fn render_stats_tab(f: &mut Frame, app: &AppState, area: Rect) {
             ),
             Span::raw(format!(
                 "  ({:>3}%)  ",
-                if total_keys > 0 {
-                    expired_keys * 100 / total_keys
-                } else {
-                    0
-                }
+                (expired_keys * 100).checked_div(total_keys).unwrap_or(0)
             )),
             Span::styled(
                 create_sparkline(expired_keys, max_keys),

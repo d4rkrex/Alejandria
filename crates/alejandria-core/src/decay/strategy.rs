@@ -1,7 +1,7 @@
 //! DecayStrategy trait definition for pluggable decay algorithms.
 
+use crate::{IcmResult, Memory};
 use serde_json::Value;
-use crate::{Memory, IcmResult};
 
 /// Trait for pluggable decay algorithms.
 ///
@@ -23,7 +23,7 @@ use crate::{Memory, IcmResult};
 pub trait DecayStrategy: Send + Sync {
     /// Returns the unique identifier for this strategy (e.g., "exponential", "spaced-repetition").
     fn name(&self) -> &'static str;
-    
+
     /// Calculate new weight after decay for an observation.
     ///
     /// # Arguments
@@ -40,7 +40,7 @@ pub trait DecayStrategy: Send + Sync {
         params: &Value,
         base_rate: f32,
     ) -> IcmResult<(f32, Value)>;
-    
+
     /// Calculate temporal relevance score for search ranking.
     ///
     /// Returns a multiplier (0.0-1.0) to apply to hybrid search scores.
@@ -52,17 +52,13 @@ pub trait DecayStrategy: Send + Sync {
     ///
     /// # Returns
     /// Temporal relevance factor (0.0-1.0)
-    fn calculate_temporal_score(
-        &self,
-        observation: &Memory,
-        params: &Value,
-    ) -> IcmResult<f32>;
-    
+    fn calculate_temporal_score(&self, observation: &Memory, params: &Value) -> IcmResult<f32>;
+
     /// Initialize default parameters for this strategy.
     ///
     /// Called when setting a decay profile on an observation without existing params.
     fn default_params(&self) -> Value;
-    
+
     /// Validate parameters for this strategy.
     ///
     /// Returns Err if params are malformed or missing required fields.

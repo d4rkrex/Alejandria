@@ -465,7 +465,7 @@ fn test_scored_search_all_results_have_valid_scores() {
     let store = test_store_with_embedder();
 
     // Store multiple memories
-    let summaries = vec![
+    let summaries = [
         "Rust ownership model with borrowing and lifetimes",
         "Python garbage collection and reference counting",
         "JavaScript event loop and async await patterns",

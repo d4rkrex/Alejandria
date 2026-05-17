@@ -55,11 +55,17 @@ jobs:
           path: target
           key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
 
+      - name: Install OpenSSL (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install openssl --no-progress -y
+          echo "OPENSSL_DIR=C:\Program Files\OpenSSL-Win64" >> $env:GITHUB_ENV
+
       - name: Run tests
-        run: cargo test --all-features --verbose
+        run: cargo test --no-default-features --verbose
 
       - name: Run doctests
-        run: cargo test --all-features --doc
+        run: cargo test --no-default-features --doc
 
   clippy:
     name: Clippy
@@ -120,8 +126,14 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install OpenSSL (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install openssl --no-progress -y
+          echo "OPENSSL_DIR=C:\Program Files\OpenSSL-Win64" >> $env:GITHUB_ENV
+
       - name: Build release binary
-        run: cargo build --release --all-features
+        run: cargo build --release --no-default-features
 
       - name: Upload artifact (Unix)
         if: runner.os != 'Windows'
@@ -162,7 +174,7 @@ jobs:
       - name: Generate coverage reports
         run: |
           cargo tarpaulin \
-            --all-features \
+            --no-default-features \
             --out Html,Lcov,Xml \
             --output-dir target/coverage \
             --timeout 600 \

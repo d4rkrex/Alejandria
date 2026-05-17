@@ -32,16 +32,16 @@ pub mod sse;
 pub struct HttpConfig {
     /// Bind address (e.g., "127.0.0.1:3000")
     pub bind: SocketAddr,
-    
+
     /// Request timeout in seconds
     pub request_timeout_secs: u64,
-    
+
     /// Maximum request body size in bytes
     pub max_request_size_bytes: usize,
-    
+
     /// CORS configuration
     pub cors: CorsConfig,
-    
+
     /// Connection limits
     pub connection_limits: ConnectionLimits,
 }
@@ -51,13 +51,13 @@ pub struct HttpConfig {
 pub struct CorsConfig {
     /// Enable CORS middleware
     pub enabled: bool,
-    
+
     /// Allowed origins (must be explicit - no wildcards in production)
     pub allowed_origins: Vec<String>,
-    
+
     /// Allow all origins in development mode only
     pub allow_all_dev: bool,
-    
+
     /// Max age for preflight requests (seconds)
     pub max_age_secs: u64,
 }
@@ -90,13 +90,13 @@ impl Default for CorsConfig {
 pub struct ConnectionLimits {
     /// Maximum concurrent connections per API key
     pub per_key: usize,
-    
+
     /// Maximum concurrent connections per IP
     pub per_ip: usize,
-    
+
     /// Global maximum concurrent connections
     pub global: usize,
-    
+
     /// Idle timeout in seconds
     pub idle_timeout_secs: u64,
 }
@@ -117,22 +117,22 @@ impl Default for ConnectionLimits {
 pub struct AppState<S> {
     /// Memory and memoir store
     pub store: Arc<S>,
-    
+
     /// Connection manager
     pub connection_manager: Arc<RwLock<connection::ConnectionManager>>,
-    
+
     /// Session manager
     pub session_manager: Arc<RwLock<session::SessionManager>>,
-    
+
     /// SSE manager for event broadcasting
     pub sse_manager: Arc<sse::SseManager>,
-    
+
     /// Instance ID for multi-tenant isolation
     pub instance_id: Uuid,
-    
+
     /// HTTP configuration
     pub config: HttpConfig,
-    
+
     /// Expected API key (from environment)
     pub api_key: String,
 }
@@ -159,7 +159,7 @@ impl HttpTransport {
             api_key,
         }
     }
-    
+
     /// Validate CORS configuration for security
     ///
     /// Ensures that production deployments use strict CORS whitelisting
@@ -167,10 +167,10 @@ impl HttpTransport {
         if !cors.enabled {
             return Ok(());
         }
-        
+
         if is_production {
             // Production security checks
-            
+
             // Reject wildcard origins
             if cors.allowed_origins.iter().any(|o| o == "*") {
                 anyhow::bail!(
@@ -178,7 +178,7 @@ impl HttpTransport {
                      Specify trusted origins explicitly in http.cors.allowed_origins"
                 );
             }
-            
+
             // Require at least one origin
             if cors.allowed_origins.is_empty() {
                 anyhow::bail!(
@@ -186,35 +186,31 @@ impl HttpTransport {
                      Add trusted domains to http.cors.allowed_origins"
                 );
             }
-            
+
             // Validate all origins use HTTPS (except localhost for dev testing)
             for origin in &cors.allowed_origins {
-                if !origin.starts_with("https://") 
+                if !origin.starts_with("https://")
                     && !origin.starts_with("http://localhost")
-                    && !origin.starts_with("http://127.0.0.1") 
+                    && !origin.starts_with("http://127.0.0.1")
                 {
                     anyhow::bail!(
-                        "SECURITY ERROR: CORS origin must use HTTPS in production: {}", 
+                        "SECURITY ERROR: CORS origin must use HTTPS in production: {}",
                         origin
                     );
                 }
             }
         }
-        
+
         Ok(())
     }
-    
+
     /// Build CORS layer based on configuration
     fn build_cors_layer(cors: &CorsConfig, is_production: bool) -> tower_http::cors::CorsLayer {
-        use tower_http::cors::{CorsLayer, Any};
-        use axum::http::{Method, header};
-        
+        use axum::http::{header, Method};
+        use tower_http::cors::{Any, CorsLayer};
+
         let mut layer = CorsLayer::new()
-            .allow_methods([
-                Method::GET,
-                Method::POST,
-                Method::OPTIONS,
-            ])
+            .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
             .allow_headers([
                 header::CONTENT_TYPE,
                 header::AUTHORIZATION,
@@ -222,7 +218,7 @@ impl HttpTransport {
             ])
             .allow_credentials(true)
             .max_age(std::time::Duration::from_secs(cors.max_age_secs));
-        
+
         if !is_production && cors.allow_all_dev {
             // Development mode: allow all origins for easier testing
             tracing::warn!(
@@ -231,29 +227,28 @@ impl HttpTransport {
             layer = layer.allow_origin(Any);
         } else {
             // Production mode: strict whitelist
-            let origins: Vec<_> = cors.allowed_origins
+            let origins: Vec<_> = cors
+                .allowed_origins
                 .iter()
-                .filter_map(|o| {
-                    match o.parse::<axum::http::HeaderValue>() {
-                        Ok(val) => {
-                            tracing::info!("CORS: Allowing origin: {}", o);
-                            Some(val)
-                        }
-                        Err(e) => {
-                            tracing::error!("CORS: Invalid origin '{}': {}", o, e);
-                            None
-                        }
+                .filter_map(|o| match o.parse::<axum::http::HeaderValue>() {
+                    Ok(val) => {
+                        tracing::info!("CORS: Allowing origin: {}", o);
+                        Some(val)
+                    }
+                    Err(e) => {
+                        tracing::error!("CORS: Invalid origin '{}': {}", o, e);
+                        None
                     }
                 })
                 .collect();
-            
+
             if origins.is_empty() {
                 tracing::warn!("CORS: No valid origins configured - CORS will reject all requests");
             }
-            
+
             layer = layer.allow_origin(origins);
         }
-        
+
         layer
     }
 }
@@ -265,10 +260,8 @@ impl Transport for HttpTransport {
     {
         // Create tokio runtime for async execution
         let runtime = tokio::runtime::Runtime::new()?;
-        
-        runtime.block_on(async {
-            self.run_async(store).await
-        })
+
+        runtime.block_on(async { self.run_async(store).await })
     }
 }
 
@@ -281,27 +274,30 @@ impl HttpTransport {
         // Determine if running in production mode
         let is_production = std::env::var("ALEJANDRIA_ENV")
             .unwrap_or_else(|_| "development".to_string())
-            .to_lowercase() == "production";
-        
+            .to_lowercase()
+            == "production";
+
         // Validate CORS configuration
         Self::validate_cors_config(&self.config.cors, is_production)?;
-        
+
         // Initialize managers
-        let connection_manager = Arc::new(RwLock::new(
-            connection::ConnectionManager::new(self.config.connection_limits.clone())
-        ));
-        
-        let session_manager = Arc::new(RwLock::new(
-            session::SessionManager::new(self.config.connection_limits.idle_timeout_secs)
-        ));
-        
+        let connection_manager = Arc::new(RwLock::new(connection::ConnectionManager::new(
+            self.config.connection_limits.clone(),
+        )));
+
+        let session_manager = Arc::new(RwLock::new(session::SessionManager::new(
+            self.config.connection_limits.idle_timeout_secs,
+        )));
+
         // Initialize SSE manager with channel capacity of 100 events per connection
         let sse_manager = Arc::new(sse::SseManager::new(100));
-        
+
         // Initialize rate limiter
         let rate_limit_config = crate::middleware::rate_limit::RateLimitConfig::default();
-        let rate_limiter = Arc::new(crate::middleware::rate_limit::RateLimiter::new(rate_limit_config));
-        
+        let rate_limiter = Arc::new(crate::middleware::rate_limit::RateLimiter::new(
+            rate_limit_config,
+        ));
+
         // Create shared application state
         let app_state = AppState {
             store: Arc::new(store),
@@ -312,7 +308,7 @@ impl HttpTransport {
             config: self.config.clone(),
             api_key: self.api_key,
         };
-        
+
         // Build router with routes
         // Middleware layers are applied in REVERSE order (last layer = outermost)
         // Request flow: CORS -> Body Limit -> Auth -> Rate Limit -> Input Validation -> Handler
@@ -322,7 +318,7 @@ impl HttpTransport {
             .route("/health", get(handlers::handle_health))
             .with_state(app_state.clone())
             .layer(axum::middleware::from_fn(
-                crate::middleware::input_validation::InputValidationLayer::middleware
+                crate::middleware::input_validation::InputValidationLayer::middleware,
             ))
             .layer(axum::middleware::from_fn(move |req, next| {
                 let limiter = rate_limiter.clone();
@@ -335,7 +331,7 @@ impl HttpTransport {
             .layer(tower_http::limit::RequestBodyLimitLayer::new(
                 self.config.max_request_size_bytes,
             ));
-        
+
         // Apply CORS layer if enabled
         if self.config.cors.enabled {
             let cors_layer = Self::build_cors_layer(&self.config.cors, is_production);
@@ -344,19 +340,26 @@ impl HttpTransport {
         } else {
             tracing::info!("CORS middleware disabled");
         }
-        
+
         // Start server
         tracing::info!("Starting HTTP transport on {}", self.config.bind);
-        tracing::info!("Environment: {}", if is_production { "PRODUCTION" } else { "DEVELOPMENT" });
-        
+        tracing::info!(
+            "Environment: {}",
+            if is_production {
+                "PRODUCTION"
+            } else {
+                "DEVELOPMENT"
+            }
+        );
+
         let listener = tokio::net::TcpListener::bind(self.config.bind).await?;
-        
+
         axum::serve(
             listener,
             app.into_make_service_with_connect_info::<SocketAddr>(),
         )
         .await?;
-        
+
         Ok(())
     }
 }
@@ -405,7 +408,7 @@ mod tests {
         assert_eq!(limits.global, 1000);
         assert_eq!(limits.idle_timeout_secs, 300);
     }
-    
+
     #[test]
     fn test_cors_validation_rejects_wildcard_in_production() {
         let cors = CorsConfig {
@@ -414,12 +417,12 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("wildcard"));
     }
-    
+
     #[test]
     fn test_cors_validation_requires_origins_in_production() {
         let cors = CorsConfig {
@@ -428,12 +431,12 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("No CORS origins"));
     }
-    
+
     #[test]
     fn test_cors_validation_requires_https_in_production() {
         let cors = CorsConfig {
@@ -442,12 +445,12 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("HTTPS"));
     }
-    
+
     #[test]
     fn test_cors_validation_allows_localhost_http() {
         let cors = CorsConfig {
@@ -460,11 +463,11 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_ok());
     }
-    
+
     #[test]
     fn test_cors_validation_passes_with_valid_https_origins() {
         let cors = CorsConfig {
@@ -476,11 +479,11 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_ok());
     }
-    
+
     #[test]
     fn test_cors_validation_disabled_always_passes() {
         let cors = CorsConfig {
@@ -489,7 +492,7 @@ mod tests {
             allow_all_dev: false,
             max_age_secs: 3600,
         };
-        
+
         // Should pass even with wildcard because CORS is disabled
         let result = HttpTransport::validate_cors_config(&cors, true);
         assert!(result.is_ok());

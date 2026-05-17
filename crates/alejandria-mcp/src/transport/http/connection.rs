@@ -12,6 +12,12 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ConnectionId(Uuid);
 
+impl Default for ConnectionId {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ConnectionId {
     pub fn new() -> Self {
         Self(Uuid::new_v4())
@@ -181,7 +187,7 @@ mod tests {
         let api_key = "test-key-hash";
         let ip = IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1));
 
-        let conn1 = manager.try_add_connection(api_key, ip).unwrap();
+        let _conn1 = manager.try_add_connection(api_key, ip).unwrap();
         assert_eq!(manager.connection_count(), 1);
         assert_eq!(manager.connection_count_for_key(api_key), 1);
         assert_eq!(manager.connection_count_for_ip(ip), 1);

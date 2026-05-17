@@ -360,7 +360,7 @@ pub trait MemoryStore: Send + Sync {
     /// use alejandria_core::ImportMode;
     ///
     /// let result = store.import_memories(Path::new("backup.json"), ImportMode::Update)?;
-    /// println!("Imported: {}, Skipped: {}, Updated: {}", 
+    /// println!("Imported: {}, Skipped: {}, Updated: {}",
     ///     result.imported, result.skipped, result.updated);
     /// ```
     fn import_memories(

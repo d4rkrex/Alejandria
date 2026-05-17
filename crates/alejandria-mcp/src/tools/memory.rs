@@ -456,6 +456,8 @@ pub fn mem_update<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResu
             // Map IcmError::Forbidden to JsonRpcError
             if e.to_string().contains("Access denied") {
                 JsonRpcError::forbidden(e.to_string())
+            } else if e.to_string().to_lowercase().contains("not found") {
+                JsonRpcError::not_found(format!("Memory not found: {}", args.id))
             } else {
                 JsonRpcError::internal_error(format!("Failed to get memory: {}", e))
             }
@@ -801,7 +803,7 @@ pub fn mem_export<S: MemoryStore>(args: Value, store: Arc<S>) -> Result<ToolResu
 
     // Parse format
     let format =
-        ExportFormat::from_str(&export_args.format).map_err(|e| JsonRpcError::invalid_params(e))?;
+        ExportFormat::from_str(&export_args.format).map_err(JsonRpcError::invalid_params)?;
 
     // Build export options
     let mut options = ExportOptions {
@@ -971,7 +973,7 @@ mod tests {
         let export_args: ExportArgs = serde_json::from_value(args).unwrap();
         assert_eq!(export_args.output, "export.json");
         assert_eq!(export_args.format, "json");
-        assert_eq!(export_args.include_deleted, true);
+        assert!(export_args.include_deleted);
         assert!(export_args.filters.is_some());
 
         let filters = export_args.filters.unwrap();
@@ -991,7 +993,7 @@ mod tests {
         let export_args: ExportArgs = serde_json::from_value(args).unwrap();
         assert_eq!(export_args.output, "export.json");
         assert_eq!(export_args.format, "json");
-        assert_eq!(export_args.include_deleted, false);
+        assert!(!export_args.include_deleted);
         assert!(export_args.filters.is_none());
     }
 
@@ -1006,7 +1008,7 @@ mod tests {
         let import_args: ImportArgs = serde_json::from_value(args).unwrap();
         assert_eq!(import_args.input, "export.json");
         assert_eq!(import_args.mode, "update");
-        assert_eq!(import_args.dry_run, true);
+        assert!(import_args.dry_run);
     }
 
     #[test]
@@ -1018,6 +1020,6 @@ mod tests {
         let import_args: ImportArgs = serde_json::from_value(args).unwrap();
         assert_eq!(import_args.input, "export.json");
         assert_eq!(import_args.mode, "skip");
-        assert_eq!(import_args.dry_run, false);
+        assert!(!import_args.dry_run);
     }
 }

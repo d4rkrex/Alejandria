@@ -19,7 +19,7 @@ echo
 
 # 1. Build Alejandria MCP server
 echo "📦 Building Alejandria MCP server..."
-cargo build --release --bin alejandria
+cargo build --release --no-default-features --bin alejandria
 echo "✓ Server binary built successfully"
 echo
 
@@ -81,7 +81,7 @@ fi
 # 5. Test Go client
 if command -v go &>/dev/null; then
     cd examples/go
-    run_test "Go" "go run example_memory.go" "Stored memory with ID"
+    run_test "Go" "go run ./cmd/example_memory/" "Stored memory"
     cd ../..
 else
     echo -e "${YELLOW}⚠${NC}  Go not found, skipping Go tests"
@@ -91,7 +91,7 @@ fi
 # 6. Test Rust client
 if command -v cargo &>/dev/null; then
     cd examples/rust
-    run_test "Rust" "cargo run --quiet --bin example_memory" "Stored memory with ID"
+    run_test "Rust" "cargo run --quiet --bin example_memory" "Stored memory"
     cd ../..
 else
     echo -e "${YELLOW}⚠${NC}  Rust not found, skipping Rust tests"

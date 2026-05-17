@@ -524,11 +524,15 @@ mod tests {
 
         apply_migrations(&conn).unwrap();
 
-        // Current version should be 3 (after all three migrations)
+        // Current version should be 4 (after all four migrations)
         let current = get_current_version(&conn).unwrap();
-        assert_eq!(current, 3);
+        assert_eq!(current, 4);
 
-        // First rollback migration 3 - this should succeed
+        // First rollback migration 4 - this should succeed
+        let new_version = rollback_migration(&conn).unwrap();
+        assert_eq!(new_version, 3);
+
+        // Rollback migration 3 - this should succeed
         let new_version = rollback_migration(&conn).unwrap();
         assert_eq!(new_version, 2);
 
