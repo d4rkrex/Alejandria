@@ -14,6 +14,30 @@
 use alejandria_core::memory::Memory;
 use std::collections::HashMap;
 
+/// Sanitize a user-provided search query for safe use in an FTS5 MATCH clause.
+///
+/// FTS5 has its own query syntax where characters like `-`, `:`, `*`, `^`, and
+/// keywords like `AND`, `OR`, `NOT` carry special meaning. Passing raw user
+/// input directly to MATCH can cause parse errors such as "no such column".
+///
+/// This function wraps each whitespace-separated token in double quotes so that
+/// FTS5 treats every character literally, turning the query into an implicit
+/// AND search across all terms.
+///
+/// # Examples
+/// ```
+/// use alejandria_storage::search::sanitize_fts_query;
+/// assert_eq!(sanitize_fts_query("appsec-scans"), r#""appsec-scans""#);
+/// assert_eq!(sanitize_fts_query("gitlab  pipeline"), r#""gitlab" "pipeline""#);
+/// ```
+pub fn sanitize_fts_query(query: &str) -> String {
+    query
+        .split_whitespace()
+        .map(|token| format!("\"{}\"", token.replace('"', "\"\"")))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Search result with normalized score.
 #[derive(Debug, Clone)]
 pub struct ScoredMemory {

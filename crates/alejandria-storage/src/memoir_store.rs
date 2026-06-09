@@ -508,8 +508,9 @@ impl MemoirStore for SqliteStore {
             )
             .into_icm_result()?;
 
+        let safe_query = crate::search::sanitize_fts_query(query);
         let concepts = stmt
-            .query_map(params![&memoir_id, query, limit], |row| {
+            .query_map(params![&memoir_id, safe_query, limit], |row| {
                 let created_at_millis: i64 = row.get(5)?;
                 let updated_at_millis: i64 = row.get(6)?;
                 let labels_json: String = row.get(4)?;
@@ -566,7 +567,7 @@ impl MemoirStore for SqliteStore {
             .into_icm_result()?;
 
         let matches = stmt
-            .query_map(params![query, limit], |row| {
+            .query_map(params![crate::search::sanitize_fts_query(query), limit], |row| {
                 let created_at_millis: i64 = row.get(6)?;
                 let updated_at_millis: i64 = row.get(7)?;
                 let labels_json: String = row.get(5)?;

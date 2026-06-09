@@ -363,6 +363,7 @@ impl SqliteStore {
         limit: usize,
     ) -> IcmResult<Vec<(alejandria_core::memory::Memory, f32)>> {
         self.with_conn(|conn| {
+            let safe_query = crate::search::sanitize_fts_query(query);
             let mut stmt = conn
                 .prepare(
                     "SELECT
@@ -381,7 +382,7 @@ impl SqliteStore {
                 .into_icm_result()?;
 
             let results = stmt
-                .query_map(rusqlite::params![query, limit as i64], |row| {
+                .query_map(rusqlite::params![safe_query, limit as i64], |row| {
                     let memory = alejandria_core::memory::Memory {
                         id: row.get(0)?,
                         // Timestamps are stored as milliseconds since Unix epoch
@@ -926,6 +927,7 @@ impl SqliteStore {
         requester_hash: &str,
     ) -> IcmResult<Vec<alejandria_core::memory::Memory>> {
         self.with_conn(|conn| {
+            let safe_query = crate::search::sanitize_fts_query(query);
             let mut stmt = conn
                 .prepare(
                     "SELECT
@@ -947,7 +949,7 @@ impl SqliteStore {
 
             let results = stmt
                 .query_map(
-                    rusqlite::params![query, requester_hash, limit as i64],
+                    rusqlite::params![safe_query, requester_hash, limit as i64],
                     |row| {
                         let memory = alejandria_core::memory::Memory {
                             id: row.get(0)?,
