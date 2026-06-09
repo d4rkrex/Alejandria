@@ -43,6 +43,7 @@ fn run_http_mode(db_path: String, bind: Option<String>) -> Result<()> {
     use alejandria_mcp::transport::http::{
         ConnectionLimits, CorsConfig, HttpConfig, HttpTransport,
     };
+    use alejandria_mcp::Transport;
     use std::net::SocketAddr;
     use uuid::Uuid;
 
