@@ -39,7 +39,7 @@ hex = "0.4"
 uuid = { version = "1.8", features = ["v4", "serde"] }
 
 # Security - optional for http-transport
-rand = { version = "0.8", optional = true }
+rand = { version = "0.10", optional = true }
 
 # SSE streaming (http-transport feature)
 async-stream = { version = "0.3", optional = true }
