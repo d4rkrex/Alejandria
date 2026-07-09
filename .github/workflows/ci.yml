@@ -137,14 +137,14 @@ jobs:
 
       - name: Upload artifact (Unix)
         if: runner.os != 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: alejandria-${{ runner.os }}
           path: target/release/alejandria
 
       - name: Upload artifact (Windows)
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: alejandria-${{ runner.os }}
           path: target/release/alejandria.exe
@@ -184,7 +184,7 @@ jobs:
       # Always runs even if threshold check fails (to show what's uncovered)
       - name: Upload coverage HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report-${{ github.run_id }}-${{ github.run_number }}${{ job.status == 'failure' && '-failed' || '' }}
           path: target/coverage/html/
@@ -272,7 +272,7 @@ jobs:
       # Download from Actions UI after job completes
       - name: Upload profiling artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: profiling-flamegraphs-${{ github.run_id }}
           path: target/profiling/
