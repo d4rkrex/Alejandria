@@ -47,7 +47,7 @@ tokio-stream = { version = "0.1", features = ["sync"], optional = true }
 futures = { version = "0.3", optional = true }
 
 # Rate limiting (http-transport feature)
-tower_governor = { version = "0.4", optional = true }
+tower_governor = { version = "0.8", optional = true }
 
 # Tracing for structured logging (http-transport feature)
 tracing = { version = "0.1", optional = true }
