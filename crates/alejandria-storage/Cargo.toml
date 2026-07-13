@@ -19,7 +19,7 @@ rusqlite = { version = "0.39", features = ["bundled", "modern_sqlite"] }
 sqlite-vec = "0.1"
 
 # ULID generation
-ulid = "1.2"
+ulid = "2.0"
 
 # Chrono for timestamps
 chrono = { version = "0.4", features = ["serde"] }
